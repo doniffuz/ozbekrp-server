@@ -21,6 +21,7 @@ function command(p,text){const[cmd,...rest]=text.trim().split(' '),arg=rest.join
 if(require('./frak')(p,cmd,arg,{db,tell,players}))return;
 if(require('./iib')(p,cmd,arg,{tell,players}))return;if(require('./tib')(p,cmd,arg,{tell,players}))return;if(require('./hok')(p,cmd,arg,{db,tell,players}))return;
 if(!p.admin)return tell(p,'Ruxsat yo‘q');
+if(cmd==='/narx')return require('./avto').setPrice(p,arg,{db,tell});
 if(cmd==='/e'&&arg)return players.forEach(o=>tell(o,'E‘LON: '+arg));
 if(cmd==='/kick'){for(const[id,o]of players)if(o!==p&&o.name&&o.name.toLowerCase()===arg.toLowerCase()){bans.set(o.ip,Date.now()+600000);tell(o,'Siz 10 daqiqaga chiqarildingiz',{kick:1});o.s.end();players.delete(id);return tell(p,arg+' chiqarildi')}
 return tell(p,'O‘yinchi topilmadi')}
@@ -42,7 +43,7 @@ if(n>1000)return drop();if(buf.length<o+4+n)return;
 const mask=buf.subarray(o,o+4),data=Buffer.from(buf.subarray(o+4,o+4+n)),op=buf[0]&15;for(let i=0;i<n;i++)data[i]^=mask[i&3];buf=buf.subarray(o+4+n);
 if(op===8)return drop();if(op===1)try{const m=JSON.parse(data);p.seen=Date.now();
 if(m.auth){if(!p.name&&!p.busy){p.busy=true;auth(p,m.auth.n,m.auth.pw,m.auth.reg).catch(e=>{console.log('Baza xatosi:',e.message);tell(p,'Baza bilan xato. Keyinroq urinib ko‘ring',{auth:0})}).finally(()=>p.busy=false)}continue}
-if(!p.name)continue;if(m.bal!==undefined||m.pay!==undefined){require('./pul').msg(p,m,{db,tell});continue}if(typeof m.cmd==='string'){command(p,m.cmd.slice(0,80));continue}
+if(!p.name)continue;if(m.bal!==undefined||m.pay!==undefined){require('./pul').msg(p,m,{db,tell});continue}if(m.avto){require('./avto')(p,m.avto,{db,tell});continue}if(typeof m.cmd==='string'){command(p,m.cmd.slice(0,80));continue}
 p.state=clean(m);if(p.jail>Date.now())Object.assign(p.state,{x:80,z:80,car:-1});const tag=require('./frak').TAGS[p.front||0];p.state.n=tag+p.name.slice(0,14-tag.length)}catch(e){}}});
 s.on('close',drop);s.on('error',drop)});
 setInterval(()=>{for(const[id,p]of players)if(Date.now()-p.seen>15000){players.delete(id);p.s.destroy()}

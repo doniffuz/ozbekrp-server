@@ -10,4 +10,5 @@ change(p,n,h.tell)}
 setInterval(()=>{for(const k of dirty){dirty.delete(k);db('SET','pul:'+k,cache.get(k)).catch(()=>dirty.add(k))}},5000);
 // jarima puli shahar xazinasiga tushadi
 function fine(p,n,tell){const got=-change(p,-n,tell);if(got>0)db('INCRBY','xazina',got).catch(()=>{})}
-module.exports={msg,change,fine};
+const balance=p=>cache.get(key(p));
+module.exports={msg,change,fine,balance};
