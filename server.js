@@ -10,6 +10,7 @@ if(t.n>=5)return tell(p,'Juda ko‘p urinish. 10 daqiqa kuting.');
 if(PASS&&arg===PASS&&p.state&&base(p.state.n)===ADMIN.toLowerCase()){p.admin=true;return tell(p,'Admin: /e matn, /kick ism')}
 t.n++;tries.set(p.ip,t);return tell(p,'Ism yoki parol noto‘g‘ri')}
 if(require('./frak')(p,cmd,arg,{db,tell,players}))return;
+if(require('./iib')(p,cmd,arg,{tell,players}))return;
 if(!p.admin)return tell(p,'Ruxsat yo‘q');
 if(cmd==='/e'&&arg)return players.forEach(o=>tell(o,'E‘LON: '+arg));
 if(cmd==='/kick'){for(const[id,o]of players)if(o!==p&&o.state&&base(o.state.n)===base(arg)){bans.set(o.ip,Date.now()+600000);tell(o,'Siz 10 daqiqaga chiqarildingiz',{kick:1});o.s.end();players.delete(id);return tell(p,arg+' chiqarildi')}
