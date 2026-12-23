@@ -10,7 +10,7 @@ if(t.n>=5)return tell(p,'Juda ko‘p urinish. 10 daqiqa kuting.');
 if(PASS&&arg===PASS&&p.state&&base(p.state.n)===ADMIN.toLowerCase()){p.admin=true;return tell(p,'Admin: /e matn, /kick ism')}
 t.n++;tries.set(p.ip,t);return tell(p,'Ism yoki parol noto‘g‘ri')}
 if(require('./frak')(p,cmd,arg,{db,tell,players}))return;
-if(require('./iib')(p,cmd,arg,{tell,players}))return;
+if(require('./iib')(p,cmd,arg,{tell,players}))return;if(require('./tib')(p,cmd,arg,{tell,players}))return;
 if(!p.admin)return tell(p,'Ruxsat yo‘q');
 if(cmd==='/e'&&arg)return players.forEach(o=>tell(o,'E‘LON: '+arg));
 if(cmd==='/kick'){for(const[id,o]of players)if(o!==p&&o.state&&base(o.state.n)===base(arg)){bans.set(o.ip,Date.now()+600000);tell(o,'Siz 10 daqiqaga chiqarildingiz',{kick:1});o.s.end();players.delete(id);return tell(p,arg+' chiqarildi')}
@@ -32,7 +32,7 @@ while(buf.length>=6){let n=buf[1]&127,o=2;if(n===127||!(buf[1]&128))return drop(
 if(n>1000)return drop();if(buf.length<o+4+n)return;
 const mask=buf.subarray(o,o+4),data=Buffer.from(buf.subarray(o+4,o+4+n)),op=buf[0]&15;for(let i=0;i<n;i++)data[i]^=mask[i&3];buf=buf.subarray(o+4+n);
 if(op===8)return drop();if(op===1)try{const m=JSON.parse(data);p.seen=Date.now();if(typeof m.cmd==='string'){command(p,m.cmd.slice(0,80));continue}
-p.state=clean(m);if(!p.admin&&base(p.state.n)===ADMIN.toLowerCase()&&m.cmd===undefined)p.state.guest=1}catch(e){}}});
+p.state=clean(m);if(p.jail>Date.now())Object.assign(p.state,{x:80,z:80,car:-1});if(!p.admin&&base(p.state.n)===ADMIN.toLowerCase()&&m.cmd===undefined)p.state.guest=1}catch(e){}}});
 s.on('close',drop);s.on('error',drop)});
 setInterval(()=>{for(const[id,p]of players)if(Date.now()-p.seen>15000){players.delete(id);p.s.destroy()}
 for(const[id,p]of players)p.s.write(frame(JSON.stringify([...players].filter(([i,o])=>i!==id&&o.state).map(([i,o])=>({id:i,...o.state,n:o.state.guest&&!o.admin?'Mehmon':o.state.n,a:o.admin?1:0})))))},100);
