@@ -20,6 +20,7 @@ p.name=n;p.seen=Date.now();require('./frak').load(p,{db,tell});tell(p,msg,{auth:
 function command(p,text){const[cmd,...rest]=text.trim().split(' '),arg=rest.join(' ');
 if(require('./frak')(p,cmd,arg,{db,tell,players}))return;
 if(require('./iib')(p,cmd,arg,{tell,players}))return;if(require('./tib')(p,cmd,arg,{tell,players}))return;if(require('./hok')(p,cmd,arg,{db,tell,players}))return;
+if(require('./rp')(p,cmd,arg,{db,tell,players}))return;
 if(!p.admin)return tell(p,'Ruxsat yo‘q');
 if(cmd==='/narx')return require('./avto').setPrice(p,arg,{db,tell});
 if(cmd==='/e'&&arg)return players.forEach(o=>tell(o,'E‘LON: '+arg));

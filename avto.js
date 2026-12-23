@@ -10,11 +10,13 @@ function send(p,d,h,text){h.tell(p,text||'',{dealer:{list:Object.keys(CARS).map(
 async function run(p,m,h){await load(h);const d=await own(p,h),id=String(m.id||''),key='avto:'+p.name.toLowerCase();
 const save=()=>h.db('SET',key,d.own.join(',')+'|'+d.sel);
 if(!Object.prototype.hasOwnProperty.call(CARS,id))return send(p,d,h);
-if(m.do==='buy'){if(d.own.includes(id))return send(p,d,h,'Bu mashina sizda bor');const have=pul.balance(p);
+if(m.do==='buy'){if(d.own.includes(id))return send(p,d,h,'Bu mashina sizda bor');if(!await require('./rp').has(p,h))return send(p,d,h,'Avval avtoshkolada guvohnoma oling');
+const have=pul.balance(p);
 if(have===undefined)return send(p,d,h,'Balans hali yuklanmadi, qayta urinib ko‘ring');
 if(have<price(id))return send(p,d,h,'Pul yetarli emas');
 const cost=price(id);pul.change(p,-cost,h.tell);d.own.push(id);d.sel=id;
-try{await save()}catch(e){pul.change(p,cost,h.tell);throw e}return send(p,d,h,CARS[id][0]+' sotib olindi!')}
+try{await save()}catch(e){pul.change(p,cost,h.tell);throw e}const r=await require('./rp').plates(p,[id],h).catch(()=>({}));
+return send(p,d,h,CARS[id][0]+' sotib olindi!'+(r[id]?' Raqami: '+r[id]:''))}
 if(m.do==='sel'&&d.own.includes(id)){d.sel=id;await save()}
 send(p,d,h)}
 module.exports=function(p,m,h){if(p.avto)return;p.avto=true;run(p,m||{},h).catch(e=>{console.log('Salon xatosi:',e.message);h.tell(p,'Baza bilan xato')}).finally(()=>p.avto=false)};
