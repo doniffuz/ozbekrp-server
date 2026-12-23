@@ -4,16 +4,25 @@ const players=new Map();let next=1;
 const ADMIN='Doni_Admin',PASS=process.env.ADMIN_PASS||'',bans=new Map(),tries=new Map();
 const base=n=>n.replace(/^(IIB|TTY|HOK)·/,'').toLowerCase();
 const tell=(p,sys,extra)=>p.s.write(frame(JSON.stringify({sys,...extra})));
+async function db(...c){const r=await fetch(process.env.UPSTASH_REDIS_REST_URL,{method:'POST',headers:{Authorization:'Bearer '+process.env.UPSTASH_REDIS_REST_TOKEN},body:JSON.stringify(c)});const j=await r.json();if(j.error)throw Error(j.error);return j.result}
+const hash=(pw,salt)=>crypto.scryptSync(pw,salt,32).toString('hex');
+async function auth(p,n,pw,reg){n=String(n||'').trim();pw=String(pw||'');const no=t=>tell(p,t,{auth:0});
+if(n.length<3||n.length>14||n.includes('·')||pw.length<6||pw.length>40)return no('Ism 3-14, parol kamida 6 belgi bo‘lsin');
+const t=tries.get(p.ip)||{n:0,at:Date.now()};if(Date.now()-t.at>600000){t.n=0;t.at=Date.now()}
+if(t.n>=5)return no('Juda ko‘p urinish. 10 daqiqa kuting.');
+const fail=()=>{t.n++;tries.set(p.ip,t);no('Parol noto‘g‘ri')};let msg='Xush kelibsiz!';
+if(n.toLowerCase()===ADMIN.toLowerCase()){if(!PASS||pw!==PASS)return fail();p.admin=true;msg='Admin: /e matn, /kick ism'}
+else{const key='acc:'+n.toLowerCase();let saved=await db('GET',key);
+if(reg===false&&!saved)return no('Bunday akkaunt yo‘q. Ro‘yxatdan o‘ting');if(reg===true&&saved)return no('Bu ism band. Kirish bo‘limidan kiring');if(!saved){const salt=crypto.randomBytes(16).toString('hex');if(await db('SET',key,salt+':'+hash(pw,salt),'NX')!=='OK')return no('Qayta urinib ko‘ring');msg='Akkaunt yaratildi. Parolni eslab qoling!'}
+else{const[salt,h]=saved.split(':');if(hash(pw,salt)!==h)return fail()}}
+for(const[id,o]of players)if(o!==p&&o.name&&o.name.toLowerCase()===n.toLowerCase()){players.delete(id);tell(o,'Akkauntga boshqa joydan kirildi',{kick:1});o.s.end()}
+p.name=n;p.seen=Date.now();require('./frak').load(p,{db,tell});tell(p,msg,{auth:1});require('./iib').load(p,{db,tell})}
 function command(p,text){const[cmd,...rest]=text.trim().split(' '),arg=rest.join(' ');
-if(cmd==='/admin'){const t=tries.get(p.ip)||{n:0,at:Date.now()};if(Date.now()-t.at>600000){t.n=0;t.at=Date.now()}
-if(t.n>=5)return tell(p,'Juda ko‘p urinish. 10 daqiqa kuting.');
-if(PASS&&arg===PASS&&p.state&&base(p.state.n)===ADMIN.toLowerCase()){p.admin=true;return tell(p,'Admin: /e matn, /kick ism')}
-t.n++;tries.set(p.ip,t);return tell(p,'Ism yoki parol noto‘g‘ri')}
 if(require('./frak')(p,cmd,arg,{db,tell,players}))return;
 if(require('./iib')(p,cmd,arg,{tell,players}))return;if(require('./tib')(p,cmd,arg,{tell,players}))return;if(require('./hok')(p,cmd,arg,{db,tell,players}))return;
 if(!p.admin)return tell(p,'Ruxsat yo‘q');
 if(cmd==='/e'&&arg)return players.forEach(o=>tell(o,'E‘LON: '+arg));
-if(cmd==='/kick'){for(const[id,o]of players)if(o!==p&&o.state&&base(o.state.n)===base(arg)){bans.set(o.ip,Date.now()+600000);tell(o,'Siz 10 daqiqaga chiqarildingiz',{kick:1});o.s.end();players.delete(id);return tell(p,arg+' chiqarildi')}
+if(cmd==='/kick'){for(const[id,o]of players)if(o!==p&&o.name&&o.name.toLowerCase()===arg.toLowerCase()){bans.set(o.ip,Date.now()+600000);tell(o,'Siz 10 daqiqaga chiqarildingiz',{kick:1});o.s.end();players.delete(id);return tell(p,arg+' chiqarildi')}
 return tell(p,'O‘yinchi topilmadi')}
 tell(p,'Noma‘lum buyruq')}
 const srv=http.createServer((q,r)=>r.end('OzbekRP server ishlayapti. Oyinchilar: '+players.size));
@@ -31,9 +40,11 @@ s.on('data',d=>{buf=Buffer.concat([buf,d]);
 while(buf.length>=6){let n=buf[1]&127,o=2;if(n===127||!(buf[1]&128))return drop();if(n===126){n=buf.readUInt16BE(2);o=4}
 if(n>1000)return drop();if(buf.length<o+4+n)return;
 const mask=buf.subarray(o,o+4),data=Buffer.from(buf.subarray(o+4,o+4+n)),op=buf[0]&15;for(let i=0;i<n;i++)data[i]^=mask[i&3];buf=buf.subarray(o+4+n);
-if(op===8)return drop();if(op===1)try{const m=JSON.parse(data);p.seen=Date.now();if(typeof m.cmd==='string'){command(p,m.cmd.slice(0,80));continue}
-p.state=clean(m);if(p.jail>Date.now())Object.assign(p.state,{x:80,z:80,car:-1});if(!p.admin&&base(p.state.n)===ADMIN.toLowerCase()&&m.cmd===undefined)p.state.guest=1}catch(e){}}});
+if(op===8)return drop();if(op===1)try{const m=JSON.parse(data);p.seen=Date.now();
+if(m.auth){if(!p.name&&!p.busy){p.busy=true;auth(p,m.auth.n,m.auth.pw,m.auth.reg).catch(e=>{console.log('Baza xatosi:',e.message);tell(p,'Baza bilan xato. Keyinroq urinib ko‘ring',{auth:0})}).finally(()=>p.busy=false)}continue}
+if(!p.name)continue;if(m.bal!==undefined||m.pay!==undefined){require('./pul').msg(p,m,{db,tell});continue}if(typeof m.cmd==='string'){command(p,m.cmd.slice(0,80));continue}
+p.state=clean(m);if(p.jail>Date.now())Object.assign(p.state,{x:80,z:80,car:-1});const tag=require('./frak').TAGS[p.front||0];p.state.n=tag+p.name.slice(0,14-tag.length)}catch(e){}}});
 s.on('close',drop);s.on('error',drop)});
 setInterval(()=>{for(const[id,p]of players)if(Date.now()-p.seen>15000){players.delete(id);p.s.destroy()}
-for(const[id,p]of players)p.s.write(frame(JSON.stringify([...players].filter(([i,o])=>i!==id&&o.state).map(([i,o])=>({id:i,...o.state,n:o.state.guest&&!o.admin?'Mehmon':o.state.n,a:o.admin?1:0})))))},100);
+for(const[id,p]of players)if(p.name)p.s.write(frame(JSON.stringify([...players].filter(([i,o])=>i!==id&&o.state).map(([i,o])=>({id:i,...o.state,a:o.admin?1:0})))))},100);
 srv.listen(process.env.PORT||8080,()=>console.log('Server tayyor, port '+(process.env.PORT||8080)));
