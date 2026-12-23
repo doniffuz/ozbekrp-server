@@ -31,7 +31,7 @@ if(n<126)h=Buffer.from([0x81,n]);else if(n<65536){h=Buffer.from([0x81,126,0,0]);
 return Buffer.concat([h,d])}
 function clean(m){const num=v=>Number.isFinite(v)&&Math.abs(v)<200?v:0;
 return{msg:String(m.msg||'').slice(0,60),mid:+m.mid||0,n:String(m.n||'O‘yinchi').slice(0,14),c:[0,1,2].includes(m.c)?m.c:0,x:num(m.x),z:num(m.z),h:num(m.h),car:Number.isInteger(m.car)&&m.car>=0&&m.car<0x1000000?m.car:-1}}
-srv.on('upgrade',(req,s)=>{const key=req.headers['sec-websocket-key'];const ip=String(req.headers['x-forwarded-for']||s.remoteAddress).split(',')[0];
+srv.on('upgrade',(req,s)=>{const key=req.headers['sec-websocket-key'];const ip=String(req.headers['cf-connecting-ip']||s.remoteAddress);
 if(!key||players.size>=30||bans.get(ip)>Date.now())return s.destroy();
 s.write('HTTP/1.1 101 Switching Protocols\r\nUpgrade: websocket\r\nConnection: Upgrade\r\nSec-WebSocket-Accept: '+crypto.createHash('sha1').update(key+'258EAFA5-E914-47DA-95CA-C5AB0DC85B11').digest('base64')+'\r\n\r\n');
 const id=next++,p={s,ip,admin:false,state:null,seen:Date.now()};players.set(id,p);let buf=Buffer.alloc(0);
