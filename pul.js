@@ -11,4 +11,10 @@ setInterval(()=>{for(const k of dirty){dirty.delete(k);db('SET','pul:'+k,cache.g
 // jarima puli shahar xazinasiga tushadi
 function fine(p,n,tell){const got=-change(p,-n,tell);if(got>0)db('INCRBY','xazina',got).catch(()=>{})}
 const balance=p=>cache.get(key(p));
-module.exports={msg,change,fine,balance};
+// admin: o'yinchiga pul berish (o'yinda bo'lmasa ham)
+async function give(who,n,h){db=h.db;const k=who.toLowerCase();if(!await db('GET','acc:'+k)&&k!=='doni_admin')return'Bunday akkaunt yo‘q';
+if(!cache.has(k)){const v=await db('GET','pul:'+k);if(!cache.has(k))cache.set(k,Number(v)||0)}
+const v=Math.max(0,cache.get(k)+n);cache.set(k,v);dirty.add(k);
+for(const o of h.players.values())if(o.name&&o.name.toLowerCase()===k)h.tell(o,'Admin balansingizni o‘zgartirdi: '+n+' so‘m',{money:v});
+return who+' balansi: '+v+' so‘m'}
+module.exports={msg,change,fine,balance,give};
