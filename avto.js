@@ -1,9 +1,9 @@
 // Avtosalon: narx va egalik faqat serverda. Bazada: avto:ism = "id,id|tanlangan", narx = {id:summa}
 const pul=require('./pul');
-const CARS={tico:['Daewoo Tico',300000],matiz:['Chevrolet Matiz',450000],damas:['Damas',600000],nexia:['Nexia 3',900000],cobalt:['Cobalt',1500000],
-gentra:['Gentra',2000000],tracker:['Tracker',3500000],malibu:['Malibu 2',6000000],tahoe:['Tahoe',12000000]};
+const CARS={tico:['Daewoo Tico',50000],matiz:['Chevrolet Matiz',60000],damas:['Damas',70000],nexia:['Nexia 3',90000],cobalt:['Cobalt',120000],
+gentra:['Gentra',150000],tracker:['Tracker',200000],malibu:['Malibu 2',300000],tahoe:['Tahoe',400000],g63:['Mercedes G63',500000]};
 let prices=null;
-async function load(h){if(!prices){const v=await h.db('GET','narx');prices=v?JSON.parse(v):{}}}
+async function load(h){if(!prices){const v=await h.db('GET','narx2');prices=v?JSON.parse(v):{}}}
 const price=id=>prices[id]||CARS[id][1];
 async function own(p,h){const[a='',sel='']=String(await h.db('GET','avto:'+p.name.toLowerCase())||'').split('|');return{own:a.split(',').filter(id=>CARS[id]),sel}}
 function send(p,d,h,text){h.tell(p,text||'',{dealer:{list:Object.keys(CARS).map(id=>[id,CARS[id][0],price(id)]),own:d.own,sel:d.sel}})}
@@ -22,5 +22,5 @@ send(p,d,h)}
 module.exports=function(p,m,h){if(p.avto)return;p.avto=true;run(p,m||{},h).catch(e=>{console.log('Salon xatosi:',e.message);h.tell(p,'Baza bilan xato')}).finally(()=>p.avto=false)};
 // admin: /narx id summa
 module.exports.setPrice=async function(p,arg,h){const[id,sum]=arg.split(' '),n=Number(sum);
-if(!Object.prototype.hasOwnProperty.call(CARS,id)||!Number.isInteger(n)||n<1000)return h.tell(p,'/narx id summa. id: '+Object.keys(CARS).join(', '));
-try{await load(h);const next={...prices,[id]:n};await h.db('SET','narx',JSON.stringify(next));prices=next;h.tell(p,CARS[id][0]+': '+n+' so‘m')}catch(e){h.tell(p,'Baza bilan xato')}};
+if(!Object.prototype.hasOwnProperty.call(CARS,id)||!Number.isInteger(n)||n<1000||n>999999)return h.tell(p,'/narx id summa. id: '+Object.keys(CARS).join(', '));
+try{await load(h);const next={...prices,[id]:n};await h.db('SET','narx2',JSON.stringify(next));prices=next;h.tell(p,CARS[id][0]+': '+n+' so‘m')}catch(e){h.tell(p,'Baza bilan xato')}};
